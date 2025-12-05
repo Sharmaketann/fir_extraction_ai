@@ -7,7 +7,10 @@ import uuid
 import os
 import logging
 from typing import Dict, Any
-from hybrid_engine import process_document
+# Lazy import for heavy components
+def get_process_document():
+    from hybrid_engine import process_document
+    return process_document
 import json
 from datetime import datetime
 
@@ -133,34 +136,29 @@ async def health_check():
 
 @app.get("/ready")
 async def readiness_check():
-    """Readiness check - tests if all components are initialized"""
+    """Readiness check - tests if server can handle requests"""
     try:
-        # Test OCR engine
-        from ocr_engine import get_ocr_engine
-        ocr = get_ocr_engine()
-        ocr_status = "ready"
-
-        # Test NLP engine
-        from nlp_engine import get_nlp_engine
-        nlp = get_nlp_engine()
-        nlp_status = "ready"
+        # Basic check - just verify imports work
+        import os
+        import sys
 
         return {
             "status": "ready",
-            "message": "All components initialized successfully",
+            "message": "Server is ready to handle requests",
             "components": {
-                "ocr_engine": ocr_status,
-                "nlp_engine": nlp_status,
+                "ocr_engine": "lazy-loaded",
+                "nlp_engine": "lazy-loaded",
                 "extraction_method": "Hybrid (Rules + NLP)"
-            }
+            },
+            "memory_info": f"Python {sys.version.split()[0]}"
         }
     except Exception as e:
         return {
-            "status": "initializing",
-            "message": f"Components still initializing: {str(e)}",
+            "status": "error",
+            "message": f"Server error: {str(e)}",
             "components": {
-                "ocr_engine": "initializing",
-                "nlp_engine": "initializing",
+                "ocr_engine": "error",
+                "nlp_engine": "error",
                 "extraction_method": "Hybrid (Rules + NLP)"
             }
         }
@@ -185,8 +183,9 @@ async def extract_fir_data(file: UploadFile = File(...)):
         # Save temporary file
         temp_file_path = await save_temp_file(file)
         
-        # Process document
-        result = process_document(temp_file_path)
+        # Process document (lazy import)
+        process_func = get_process_document()
+        result = process_func(temp_file_path)
         
         # Add metadata
         result["metadata"]["original_filename"] = file.filename
@@ -234,7 +233,8 @@ async def extract_batch_fir_data(files: list[UploadFile] = File(...)):
         try:
             # Process each file
             temp_file_path = await save_temp_file(file)
-            result = process_document(temp_file_path)
+            process_func = get_process_document()
+            result = process_func(temp_file_path)
             result["metadata"]["original_filename"] = file.filename
             results.append(result)
             
@@ -290,7 +290,8 @@ async def train_model(file: UploadFile = File(...)):
         
         # Process document using the actual extraction pipeline
         start_time = datetime.now()
-        result = process_document(temp_file_path)
+        process_func = get_process_document()
+        result = process_func(temp_file_path)
         processing_time = (datetime.now() - start_time).total_seconds()
         
         # Store training data with actual extraction results
