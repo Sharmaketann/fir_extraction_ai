@@ -14,35 +14,18 @@ class OCREngine:
     def __init__(self):
         """Initialize OCR engine with PaddleOCR for Hindi/English text recognition"""
         try:
-            # Initialize PaddleOCR with Devanagari/Marathi support
-            # Try different configurations for best Devanagari recognition
+            # Initialize PaddleOCR with minimal configuration first
+            # Defer heavy model loading until first use
             try:
-                # First try Hindi language (includes Devanagari script)
-                self.ocr_model = PaddleOCR(use_angle_cls=True, lang='hi')
-                logger.info("Initialized PaddleOCR with Hindi language support for Devanagari script")
+                # Start with basic configuration - models will load on first use
+                self.ocr_model = None  # Lazy load
+                self._initialized = False
+                logger.info("OCR engine configured for lazy initialization")
 
-            except Exception as e1:
-                logger.warning(f"Hindi model failed: {e1}")
-                try:
-                    # Try multilingual model
-                    self.ocr_model = PaddleOCR(use_angle_cls=True, lang='ml')
-                    logger.info("Initialized PaddleOCR with multilingual support")
-                except Exception as e2:
-                    logger.warning(f"Multilingual model failed: {e2}")
-                    try:
-                        # Fallback to English with custom settings
-                        self.ocr_model = PaddleOCR(
-                            use_angle_cls=True,
-                            lang='en',
-                            use_gpu=False,
-                            show_log=False
-                        )
-                        logger.info("Initialized PaddleOCR with English language support")
-                    except Exception as e3:
-                        logger.warning(f"English model failed: {e3}")
-                        # Last resort - basic configuration
-                        self.ocr_model = PaddleOCR(use_angle_cls=True, show_log=False)
-                        logger.info("Initialized PaddleOCR with default configuration")
+            except Exception as e:
+                logger.error(f"Failed to configure OCR engine: {e}")
+                self.ocr_model = None
+                self._initialized = False
             logger.info("OCR engine initialized successfully")
         except Exception as e:
             logger.error(f"Failed to initialize OCR engine: {e}")
@@ -82,19 +65,47 @@ class OCREngine:
             logger.error(f"Image preprocessing failed: {e}")
             return image_path  # Return original if preprocessing fails
 
+    def _ensure_initialized(self):
+        """Ensure OCR model is initialized before use"""
+        if not self._initialized or self.ocr_model is None:
+            try:
+                logger.info("Initializing PaddleOCR model...")
+                # Initialize with Hindi support for Devanagari
+                self.ocr_model = PaddleOCR(
+                    use_angle_cls=True,
+                    lang='hi',
+                    use_gpu=False,
+                    show_log=False
+                )
+                self._initialized = True
+                logger.info("PaddleOCR model initialized successfully")
+            except Exception as e:
+                logger.error(f"Failed to initialize PaddleOCR: {e}")
+                # Fallback to basic model
+                try:
+                    self.ocr_model = PaddleOCR(use_angle_cls=True, show_log=False)
+                    self._initialized = True
+                    logger.info("PaddleOCR fallback model initialized")
+                except Exception as e2:
+                    logger.error(f"Failed to initialize fallback OCR: {e2}")
+                    raise RuntimeError("OCR engine initialization failed")
+
     def extract_text_from_image(self, image_path):
         """Extract text from image using PaddleOCR"""
         try:
+            # Ensure model is initialized
+            self._ensure_initialized()
+
             # Preprocess image for better OCR
             processed_path = self.preprocess_image(image_path)
-            
+
             # Perform OCR
             result = self.ocr_model.ocr(processed_path, cls=True)
-            
+
             # Clean up preprocessed image
             if processed_path != image_path and os.path.exists(processed_path):
                 os.remove(processed_path)
-            
+
             # Extract text from results
             extracted_text = ""
             if result and result[0]:
@@ -102,13 +113,13 @@ class OCREngine:
                     if len(line) >= 2 and line[1]:
                         text = line[1][0] if isinstance(line[1], tuple) else line[1]
                         confidence = line[1][1] if isinstance(line[1], tuple) and len(line[1]) > 1 else 1.0
-                        
+
                         # Only include text with reasonable confidence
                         if confidence > 0.5:
                             extracted_text += text + "\n"
-            
+
             return extracted_text.strip()
-            
+
         except Exception as e:
             logger.error(f"OCR extraction failed for {image_path}: {e}")
             return ""

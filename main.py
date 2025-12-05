@@ -123,15 +123,12 @@ async def api_info():
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
+    """Basic health check endpoint - always responds"""
     return {
         "status": "healthy",
         "message": "FIR extraction service is running",
-        "components": {
-            "ocr_engine": "PaddleOCR",
-            "nlp_engine": "Transformers + spaCy",
-            "extraction_method": "Hybrid (Rules + NLP)"
-        }
+        "timestamp": datetime.now().isoformat(),
+        "version": "1.0.0"
     }
 
 @app.get("/ready")
@@ -490,9 +487,10 @@ if __name__ == "__main__":
         reload=False,  # Disable reload in production
         log_level="info",
         access_log=True,
+        workers=1,  # Single worker for free tier
         # Add timeout settings for production
         timeout_keep_alive=30,
         # Limit concurrent connections to prevent memory issues
-        limit_concurrency=10,
-        limit_max_requests=100
+        limit_concurrency=5,
+        limit_max_requests=50
     )

@@ -21,26 +21,11 @@ class NLPEngine:
         self._initialize_components()
     
     def _initialize_components(self):
-        """Initialize NLP models and components"""
+        """Initialize NLP models and components - lazy loading"""
         try:
-            # Download required NLTK data with error handling
-            try:
-                nltk.data.find('tokenizers/punkt')
-            except LookupError:
-                logger.info("Downloading NLTK punkt tokenizer...")
-                nltk.download('punkt')
-
-            try:
-                nltk.data.find('tokenizers/punkt_tab')
-            except LookupError:
-                logger.info("Downloading NLTK punkt_tab tokenizer...")
-                nltk.download('punkt_tab')
-
-            try:
-                nltk.data.find('corpora/stopwords')
-            except LookupError:
-                logger.info("Downloading NLTK stopwords...")
-                nltk.download('stopwords')
+            # Mark as not initialized - will load on first use
+            self._nlp_initialized = False
+            logger.info("NLP engine configured for lazy initialization")
             
             # Initialize summarization pipeline with a lightweight model
             logger.info("Loading summarization model...")
@@ -84,6 +69,51 @@ class NLPEngine:
         
         return text.strip()
     
+    def _ensure_nlp_initialized(self):
+        """Ensure NLP components are initialized"""
+        if not self._nlp_initialized:
+            try:
+                logger.info("Initializing NLP components...")
+
+                # Download required NLTK data
+                try:
+                    nltk.data.find('tokenizers/punkt')
+                except LookupError:
+                    nltk.download('punkt')
+
+                try:
+                    nltk.data.find('corpora/stopwords')
+                except LookupError:
+                    nltk.download('stopwords')
+
+                # Initialize spaCy
+                try:
+                    self.nlp = spacy.load("en_core_web_sm")
+                except OSError:
+                    logger.warning("spaCy English model not available")
+                    self.nlp = None
+
+                # Initialize summarizer
+                try:
+                    self.summarizer = pipeline(
+                        "summarization",
+                        model="facebook/bart-large-cnn",
+                        device=self.device,
+                        max_length=150,
+                        min_length=30,
+                        do_sample=False
+                    )
+                except Exception as e:
+                    logger.warning(f"Summarizer initialization failed: {e}")
+                    self.summarizer = None
+
+                self._nlp_initialized = True
+                logger.info("NLP components initialized successfully")
+
+            except Exception as e:
+                logger.error(f"NLP initialization failed: {e}")
+                self._nlp_initialized = True  # Don't retry
+
     def extract_key_entities(self, text: str) -> Dict[str, List[str]]:
         """Extract named entities from text using spaCy"""
         entities = {
@@ -94,42 +124,54 @@ class NLPEngine:
             'TIME': [],
             'MONEY': []
         }
-        
-        if not self.nlp or not text:
+
+        if not text:
             return entities
-        
+
+        # Ensure NLP is initialized
+        self._ensure_nlp_initialized()
+
+        if not self.nlp:
+            return entities
+
         try:
             doc = self.nlp(text)
             for ent in doc.ents:
                 if ent.label_ in entities:
                     entities[ent.label_].append(ent.text.strip())
-            
+
             # Remove duplicates
             for key in entities:
                 entities[key] = list(set(entities[key]))
-            
+
         except Exception as e:
             logger.error(f"Entity extraction failed: {e}")
-        
+
         return entities
     
     def summarize_incident(self, incident_text: str, max_length: int = 150) -> str:
         """Generate a summary of the incident description"""
-        if not self.summarizer or not incident_text:
+        if not incident_text:
+            return "No incident description available"
+
+        # Ensure NLP is initialized
+        self._ensure_nlp_initialized()
+
+        if not self.summarizer:
             return self._fallback_summary(incident_text)
-        
+
         try:
             # Clean and prepare text
             clean_text = self.clean_text_for_nlp(incident_text)
-            
+
             # Skip if text is too short
             if len(clean_text.split()) < 20:
                 return clean_text[:200] + "..." if len(clean_text) > 200 else clean_text
-            
+
             # Truncate if too long for the model
             if len(clean_text) > 1024:
                 clean_text = clean_text[:1024]
-            
+
             # Generate summary
             summary = self.summarizer(
                 clean_text,
@@ -137,9 +179,9 @@ class NLPEngine:
                 min_length=min(30, len(clean_text.split()) // 4),
                 do_sample=False
             )
-            
+
             return summary[0]['summary_text'] if summary else self._fallback_summary(incident_text)
-            
+
         except Exception as e:
             logger.error(f"Summarization failed: {e}")
             return self._fallback_summary(incident_text)
