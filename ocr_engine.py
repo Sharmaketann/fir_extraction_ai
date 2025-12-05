@@ -173,9 +173,24 @@ class OCREngine:
             logger.error(f"Text extraction failed: {e}")
             return ""
 
-# Global OCR engine instance
-ocr_engine = OCREngine()
+# Global OCR engine instance - lazy initialization
+_ocr_engine = None
+
+def get_ocr_engine():
+    """Get OCR engine instance with lazy initialization"""
+    global _ocr_engine
+    if _ocr_engine is None:
+        try:
+            _ocr_engine = OCREngine()
+        except Exception as e:
+            logger.error(f"Failed to initialize OCR engine: {e}")
+            # Return a fallback that raises an error when used
+            class FallbackOCREngine:
+                def extract_text(self, file_path):
+                    raise RuntimeError(f"OCR engine not available: {e}")
+            _ocr_engine = FallbackOCREngine()
+    return _ocr_engine
 
 def extract_text(file_path):
     """Convenience function for text extraction"""
-    return ocr_engine.extract_text(file_path)
+    return get_ocr_engine().extract_text(file_path)

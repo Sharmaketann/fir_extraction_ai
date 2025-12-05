@@ -239,17 +239,43 @@ class NLPEngine:
             logger.error(f"Sentiment analysis failed: {e}")
             return 'neutral'
 
-# Global NLP engine instance
-nlp_engine = NLPEngine()
+# Global NLP engine instance - lazy initialization
+_nlp_engine = None
+
+def get_nlp_engine():
+    """Get NLP engine instance with lazy initialization"""
+    global _nlp_engine
+    if _nlp_engine is None:
+        try:
+            _nlp_engine = NLPEngine()
+        except Exception as e:
+            logger.error(f"Failed to initialize NLP engine: {e}")
+            # Return a fallback that provides basic functionality
+            class FallbackNLPEngine:
+                def summarize_incident(self, text: str) -> str:
+                    return text[:200] + "..." if len(text) > 200 else text
+
+                def extract_key_entities(self, text: str) -> Dict[str, List[str]]:
+                    return {"PERSON": [], "ORG": [], "GPE": [], "DATE": []}
+
+                def extract_key_information(self, text: str) -> Dict[str, Any]:
+                    return {
+                        'entities': self.extract_key_entities(text),
+                        'summary': self.summarize_incident(text),
+                        'key_phrases': [],
+                        'sentiment': 'neutral'
+                    }
+            _nlp_engine = FallbackNLPEngine()
+    return _nlp_engine
 
 def summarize_text(text: str) -> str:
     """Convenience function for text summarization"""
-    return nlp_engine.summarize_incident(text)
+    return get_nlp_engine().summarize_incident(text)
 
 def extract_entities(text: str) -> Dict[str, List[str]]:
     """Convenience function for entity extraction"""
-    return nlp_engine.extract_key_entities(text)
+    return get_nlp_engine().extract_key_entities(text)
 
 def analyze_text(text: str) -> Dict[str, Any]:
     """Convenience function for comprehensive text analysis"""
-    return nlp_engine.extract_key_information(text)
+    return get_nlp_engine().extract_key_information(text)

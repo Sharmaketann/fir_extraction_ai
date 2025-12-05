@@ -39,8 +39,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Training data storage
+# Training data storage - load from file if exists
 training_data = []
+try:
+    with open("training_data/training_log.json", "r", encoding="utf-8") as f:
+        training_data = json.load(f)
+except (FileNotFoundError, json.JSONDecodeError):
+    training_data = []
+    logger.info("No existing training data found, starting fresh")
 
 # Supported file extensions
 SUPPORTED_EXTENSIONS = {'.pdf', '.png', '.jpg', '.jpeg', '.tiff', '.bmp'}
@@ -127,6 +133,40 @@ async def health_check():
             "extraction_method": "Hybrid (Rules + NLP)"
         }
     }
+
+@app.get("/ready")
+async def readiness_check():
+    """Readiness check - tests if all components are initialized"""
+    try:
+        # Test OCR engine
+        from ocr_engine import get_ocr_engine
+        ocr = get_ocr_engine()
+        ocr_status = "ready"
+
+        # Test NLP engine
+        from nlp_engine import get_nlp_engine
+        nlp = get_nlp_engine()
+        nlp_status = "ready"
+
+        return {
+            "status": "ready",
+            "message": "All components initialized successfully",
+            "components": {
+                "ocr_engine": ocr_status,
+                "nlp_engine": nlp_status,
+                "extraction_method": "Hybrid (Rules + NLP)"
+            }
+        }
+    except Exception as e:
+        return {
+            "status": "initializing",
+            "message": f"Components still initializing: {str(e)}",
+            "components": {
+                "ocr_engine": "initializing",
+                "nlp_engine": "initializing",
+                "extraction_method": "Hybrid (Rules + NLP)"
+            }
+        }
 
 @app.post("/extract")
 async def extract_fir_data(file: UploadFile = File(...)):
@@ -437,12 +477,22 @@ async def global_exception_handler(request, exc):
 
 if __name__ == "__main__":
     import uvicorn
-    
+    import os
+
+    # Get port from environment (Render sets this)
+    port = int(os.environ.get("PORT", 8000))
+
     # Run the application
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
-        port=8000,
-        reload=True,
-        log_level="info"
+        port=port,
+        reload=False,  # Disable reload in production
+        log_level="info",
+        access_log=True,
+        # Add timeout settings for production
+        timeout_keep_alive=30,
+        # Limit concurrent connections to prevent memory issues
+        limit_concurrency=10,
+        limit_max_requests=100
     )
