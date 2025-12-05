@@ -327,6 +327,52 @@ For issues and questions:
 3. Test with the provided sample document first
 4. Review the API documentation at `/docs`
 
+## 🌐 Deployment on Render (Free)
+
+### Option 1: Using Render Blueprint (Recommended)
+
+1. **Fork this repository** to your GitHub account
+
+2. **Connect to Render**:
+
+   - Go to [render.com](https://render.com)
+   - Sign up/Login with your GitHub account
+   - Click "New +" → "Blueprint"
+
+3. **Import from GitHub**:
+
+   - Select your forked repository
+   - The `render.yaml` file will automatically configure the service
+
+4. **Deploy**:
+   - Click "Create resources"
+   - Wait for deployment (may take 10-15 minutes for first build)
+   - Your app will be available at: `https://your-app-name.onrender.com`
+
+### Option 2: Manual Docker Deployment
+
+1. **Create new Web Service** on Render
+2. **Connect your GitHub repository**
+3. **Configure build settings**:
+
+   - **Runtime**: Docker
+   - **Dockerfile Path**: `./Dockerfile`
+   - **Build Command**: (leave default)
+   - **Start Command**: (leave default)
+
+4. **Environment Variables**:
+
+   - `PORT`: `8000` (automatically set by Render)
+
+5. **Deploy** and wait for completion
+
+### Troubleshooting Render Deployment
+
+- **Build timeout**: The first build may take 10-15 minutes due to model downloads
+- **Memory limits**: Free tier has 512MB RAM limit - the app is optimized for this
+- **Storage**: Training data persists in the container
+- **Health checks**: The `/health` endpoint monitors service status
+
 ## 🔮 Future Enhancements
 
 - [ ] Support for more Indian languages
