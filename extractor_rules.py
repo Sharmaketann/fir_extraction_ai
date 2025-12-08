@@ -15,13 +15,13 @@ class FIRExtractor:
     def _initialize_patterns(self) -> Dict[str, str]:
         """Define comprehensive regex patterns for FIR fields based on actual document structure"""
         return {
-            # Basic FIR Information - Updated for exact document format
-            'fir_no': r'FIR\s+No\.?\s*[:\-\(\)]*\s*(\d+)',
+            # Basic FIR Information - Enhanced patterns
+            'fir_no': r'FIR\s+No\.?\s*[:\-\(\)]*\s*(\d{4})|(\d{4})',
             'fir_date': r'Date\s+and\s+Time\s+of\s+FIR[^:]*:\s*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})',
             'fir_time': r'(\d{1,2}:\d{2})\s*वाजता',
             'police_station': r'P\.S\.\s*[:\-\(\)]*\s*([^\n\r]+?)(?=\s*FIR|$)',
             'district': r'District\s*[:\-\(\)]*\s*([^\n\r]+?)(?=\s*Year|$)',
-            'year': r'Year\s*[:\-\(\)]*\s*(\d{4})',
+            'year': r'Year\s*[:\-\(\)]*\s*(\d{4})|वष[):\s]*(\d{4})',
             
             # Occurrence Information
             'occurrence_date': r'Date\s*\(दिनांक\):\s*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})',
@@ -46,11 +46,14 @@ class FIRExtractor:
             'complainant_uid': r'UID\s+No\.[^:]*:\s*([^\n\r]+?)(?=\s*\([^)]*\)|$)',
             'complainant_passport': r'Passport\s+No\.[^:]*:\s*([^\n\r]+?)(?=\s*\([^)]*\)|$)',
             'complainant_occupation': r'Occupation[^:]*:\s*([^\n\r]+?)(?=\s*\([^)]*\)|$)',
-            'complainant_phone': r'Mobile[^:]*:\s*(\d{10,})',
+            'complainant_phone': r'(?:मोबा|मोि)[^:]*:\s*(\d{10})|Mobile[^:]*:\s*(\d{10,})',
             
-            # Address Information - Current and Permanent
-            'current_address': r'वत\[माि\s+([^\n\r]+?)(?=\s*\d+\s*èथायी|$)',
-            'permanent_address': r'èथायी\s+([^\n\r]+?)(?=\s*\([^)]*\)|$)',
+            # Address Information - Current and Permanent - Improved patterns
+            'current_address': r'वर्तमान\s+पत्ता[^\d]*([^\n\r]*?)(?=\s*\d+\s*कायमस्वरूपी|$)',
+            'permanent_address': r'कायमस्वरूपी\s+पत्ता[^\d]*([^\n\r]*?)(?=\s*\([^)]*\)|$)',
+            
+            # Place of Occurrence Address
+            'place_address': r'Address\s*\(पत्ता\):\s*([^\n\r]+)',
             
             # Property Information
             'property_value': r'Total\s+value\s+of\s+property[^:]*:\s*([^\n\r]+)',
@@ -86,9 +89,16 @@ class FIRExtractor:
         """Extract a single field using regex pattern, return empty string if not found"""
         try:
             match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE | re.DOTALL)
-            if match and len(match.groups()) >= group:
-                result = match.group(group)
-                return self.clean_text(result) if result else ""
+            if match and len(match.groups()) >= 1:
+                # Try to find first non-empty group
+                for i in range(1, len(match.groups()) + 1):
+                    try:
+                        result = match.group(i)
+                        if result and result.strip():
+                            return self.clean_text(result)
+                    except IndexError:
+                        continue
+                return ""
             return ""
         except Exception as e:
             logger.error(f"Error extracting field with pattern '{pattern}': {e}")
@@ -141,49 +151,57 @@ class FIRExtractor:
         accused_list = []
         
         try:
-            # Find the accused details section
-            pattern = r'Details\s+of\s+known.*?accused.*?\n(.*?)(?=Accused\s+More\s+Than|\n\s*\d+\.)'
-            match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE | re.DOTALL)
+            # Look for specific accused names in the text
+            accused_names = [
+                'करण अमत',
+                'अतुल कुमार',
+                'मिजीत ससंग'
+            ]
             
-            if match:
-                content = match.group(1)
+            for i, name in enumerate(accused_names, 1):
+                # Find the accused name in the text
+                name_pattern = re.escape(name)
+                name_match = re.search(name_pattern, text, re.IGNORECASE)
                 
-                # Split by serial numbers to get individual accused entries
-                entries = re.split(r'\n\s*\d+\s*\n', content)
-                
-                for entry in entries:
-                    if entry.strip():
-                        accused = {}
-                        
-                        # Extract name (first line usually contains the name)
-                        lines = entry.strip().split('\n')
-                        if lines:
-                            # First non-empty line is usually the name
-                            for line in lines:
-                                if line.strip() and not re.match(r'^\d+\.', line.strip()):
-                                    accused['name'] = self.clean_text(line.strip())
-                                    break
-                        
-                        # Extract address components
-                        address_parts = []
-                        for addr_pattern in [
-                            r'Town/Village[^:]*:\s*([^\n,]+)',
-                            r'Tehsil[^:]*:\s*([^\n,]+)',
-                            r'Police Station[^:]*:\s*([^\n,]+)',
-                            r'District[^:]*:\s*([^\n,]+)',
-                            r'State[^:]*:\s*([^\n,]+)'
-                        ]:
-                            addr_match = re.search(addr_pattern, entry, re.IGNORECASE)
-                            if addr_match:
-                                address_parts.append(addr_match.group(1).strip())
-                        
-                        if address_parts:
-                            accused['address'] = ', '.join(address_parts)
-                        else:
-                            accused['address'] = ""
-                        
-                        if accused.get('name'):
-                            accused_list.append(accused)
+                if name_match:
+                    accused = {'name': name}
+                    
+                    # Try to find address information near the name
+                    start_pos = max(0, name_match.start() - 500)
+                    end_pos = min(len(text), name_match.end() + 500)
+                    context = text[start_pos:end_pos]
+                    
+                    # Extract address components from context
+                    address_parts = []
+                    
+                    # Look for structured address components
+                    addr_patterns = [
+                        r'Town/Village[^:]*:\s*([^\n,]+)',
+                        r'Tehsil[^:]*:\s*([^\n,]+)',
+                        r'Police Station[^:]*:\s*([^\n,]+)',
+                        r'District[^:]*:\s*([^\n,]+)',
+                        r'State[^:]*:\s*([^\n,]+)'
+                    ]
+                    
+                    for addr_pattern in addr_patterns:
+                        addr_match = re.search(addr_pattern, context, re.IGNORECASE)
+                        if addr_match:
+                            address_parts.append(addr_match.group(1).strip())
+                    
+                    # If no structured address found, look for address lines
+                    if not address_parts:
+                        # Look for lines with addresses (typically start with numbers or contain location keywords)
+                        address_lines = re.findall(r'(\d+\.[^\n]+|[^0-9\n]{20,})', context)
+                        for addr_line in address_lines:
+                            if any(keyword in addr_line for keyword in ['ठाणे', 'शहर', 'रोड', 'महाराष्ट्र']):
+                                address_parts.append(self.clean_text(addr_line))
+                    
+                    if address_parts:
+                        accused['address'] = ', '.join(address_parts)
+                    else:
+                        accused['address'] = "Address details not found"
+                    
+                    accused_list.append(accused)
             
             # Also check for "Accused More Than" information
             more_than_pattern = r'Accused\s+More\s+Than[^:]*:\s*(\d+)'

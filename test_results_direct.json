@@ -1,0 +1,82 @@
+{
+  "success": true,
+  "extraction_method": "rule_based_direct_text",
+  "extracted_data": {
+    "fir_no": "0440",
+    "fir_date": "31/12/2021",
+    "fir_time": "14:11",
+    "police_station": "पोलीस ठाणे): कासारवडवली",
+    "district": "जिल्हा): ठाणे शहर",
+    "year": "2021",
+    "occurrence_date": "30/12/2021",
+    "occurrence_time": "13:00",
+    "occurrence_date_from": "30/12/2021",
+    "occurrence_date_to": "30/12/2021",
+    "occurrence_time_from": "12:30",
+    "occurrence_time_to": "13:00",
+    "entry_no": "004",
+    "day": "गुरूवार",
+    "place_direction_distance": "उत्तर, 3 कि.मी.",
+    "place_address": "ठाणे शहर ,",
+    "information_type": "लेखी",
+    "complainant_name": "अनिल रमेश वाकळे",
+    "complainant_father_name": "(c)",
+    "complainant_dob": "1994",
+    "complainant_nationality": "भारत",
+    "complainant_uid": "(f)",
+    "complainant_passport": "Place of Issue",
+    "complainant_occupation": "Date of Issue",
+    "complainant_phone": "",
+    "current_address": "",
+    "permanent_address": "",
+    "property_value": "11.",
+    "first_information_contents": "मी कु. अनिल रमेश वाकळे वय 27 वर्ष, व्यवसाय-डेलिवरी बॉय, राह. १ नं. 01, चौकीदाराचे घर,",
+    "investigating_officer_name": "RAJESH",
+    "investigating_officer_rank": "पद):",
+    "investigating_officer_number": "2",
+    "general_diary_date": "31/12/2021",
+    "general_diary_time": "14:11",
+    "general_diary_entry": "004",
+    "acts_and_sections": [
+      {
+        "serial_no": "1",
+        "act": "भारतीय दंड संहिता १८६०",
+        "section": "३४"
+      },
+      {
+        "serial_no": "2",
+        "act": "भारतीय दंड संहिता १८६०",
+        "section": "४०६"
+      },
+      {
+        "serial_no": "3",
+        "act": "भारतीय दंड संहिता १८६०",
+        "section": "४२०"
+      }
+    ],
+    "accused_details": [
+      {
+        "name": "अतुल कुमार",
+        "address": "Address details not found"
+      },
+      {
+        "name": "मिजीत ससंग",
+        "address": "रोड, कळ्याण असे असल्याचे सांगितले, तसेच त्याचेकडे त्याचे सोबत असलेल्या दोन तावांची, मेगे गेट, हरानंदाटी प्लॉट, पालीवाडा, जी. बी. रोड,, ठाणे या ठिकाणी मी डिलीवरी शॉपिंगची शॉप"
+      }
+    ],
+    "police_officer": {
+      "name": "",
+      "rank": "",
+      "number": ""
+    },
+    "full_content": "मी कु. अनिल रमेश वाकळे वय 27 वर्ष, व्यवसाय-डेलिवरी बॉय, राह. १ नं. 01, चौकीदाराचे घर,",
+    "summary": "मी कु. अनिल रमेश वाकळे वय 27 वर्ष, व्यवसाय-डेलिवरी बॉय, राह. १ नं. 01, चौकीदाराचे घर, | Key Details: Age: 27"
+  },
+  "incident_summary": "FIR No: 0440 | Date: 31/12/2021 | PS: पोलीस ठाणे): कासारवडवली | Complainant: अनिल रमेश वाकळे | Sections: ३४, ४०६, ४२० | Accused: अतुल कुमार, मिजीत ससंग",
+  "statistics": {
+    "total_fields": 40,
+    "extracted_fields": 37,
+    "extraction_percentage": 92.5,
+    "missing_fields_count": 3
+  }
+}

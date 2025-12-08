@@ -129,13 +129,13 @@ class OCREngine:
         try:
             pdf_document = fitz.open(pdf_path)
             full_text = ""
-            
+
             for page_num in range(len(pdf_document)):
                 page = pdf_document.load_page(page_num)
-                
+
                 # First try to extract digital text
                 digital_text = page.get_text()
-                
+
                 if digital_text.strip():
                     # If digital text exists and is substantial, use it
                     full_text += digital_text + "\n"
@@ -143,24 +143,24 @@ class OCREngine:
                 else:
                     # If no digital text, use OCR on the page image
                     logger.info(f"No digital text found on page {page_num + 1}, using OCR")
-                    
+
                     # Convert page to image
                     mat = fitz.Matrix(2.0, 2.0)  # Higher resolution for better OCR
                     pix = page.get_pixmap(matrix=mat)
                     img_path = f"temp_page_{page_num}.png"
                     pix.save(img_path)
-                    
+
                     # Extract text using OCR
                     ocr_text = self.extract_text_from_image(img_path)
                     full_text += ocr_text + "\n"
-                    
+
                     # Clean up temporary image
                     if os.path.exists(img_path):
                         os.remove(img_path)
-            
+
             pdf_document.close()
             return full_text.strip()
-            
+
         except Exception as e:
             logger.error(f"PDF text extraction failed for {pdf_path}: {e}")
             return ""
@@ -170,19 +170,20 @@ class OCREngine:
         try:
             if not os.path.exists(file_path):
                 raise FileNotFoundError(f"File not found: {file_path}")
-            
+
             file_extension = os.path.splitext(file_path)[1].lower()
-            
+
             if file_extension == '.pdf':
                 return self.extract_text_from_pdf(file_path)
             elif file_extension in ['.png', '.jpg', '.jpeg', '.tiff', '.bmp']:
                 return self.extract_text_from_image(file_path)
             else:
                 raise ValueError(f"Unsupported file format: {file_extension}")
-                
+
         except Exception as e:
             logger.error(f"Text extraction failed: {e}")
             return ""
+
 
 # Global OCR engine instance - lazy initialization
 _ocr_engine = None

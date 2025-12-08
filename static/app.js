@@ -265,7 +265,7 @@ function displayExtractionResults(data) {
                     </div>
                 </div>
             </div>
-            
+
             <!-- Basic Information -->
             <div class="bg-white border rounded-lg p-4">
                 <h3 class="font-semibold text-gray-800 mb-3 flex items-center">
@@ -287,7 +287,7 @@ function displayExtractionResults(data) {
                     ${createField("Year", firData.basic_information?.year)}
                 </div>
             </div>
-            
+
             <!-- Complainant Details -->
             <div class="bg-white border rounded-lg p-4">
                 <h3 class="font-semibold text-gray-800 mb-3 flex items-center">
@@ -312,7 +312,7 @@ function displayExtractionResults(data) {
                     )}
                 </div>
             </div>
-            
+
             <!-- Legal Sections -->
             <div class="bg-white border rounded-lg p-4">
                 <h3 class="font-semibold text-gray-800 mb-3 flex items-center">
@@ -334,7 +334,7 @@ function displayExtractionResults(data) {
                     }
                 </div>
             </div>
-            
+
             <!-- Accused Information -->
             <div class="bg-white border rounded-lg p-4">
                 <h3 class="font-semibold text-gray-800 mb-3 flex items-center">
@@ -366,7 +366,7 @@ function displayExtractionResults(data) {
                     }
                 </div>
             </div>
-            
+
             <!-- Incident Summary -->
             <div class="bg-white border rounded-lg p-4">
                 <h3 class="font-semibold text-gray-800 mb-3 flex items-center">
@@ -377,7 +377,7 @@ function displayExtractionResults(data) {
                     ${analysis?.incident_summary || "No summary available"}
                 </div>
             </div>
-            
+
             <!-- Processing Metadata -->
             <div class="bg-gray-50 border rounded-lg p-4">
                 <h3 class="font-semibold text-gray-800 mb-3 flex items-center">
@@ -569,7 +569,7 @@ style.textContent = `
         display: inline-flex;
         align-items: center;
     }
-    
+
     .typing-dots span {
         height: 4px;
         width: 4px;
@@ -579,15 +579,15 @@ style.textContent = `
         margin: 0 1px;
         animation: typing 1.4s infinite ease-in-out;
     }
-    
+
     .typing-dots span:nth-child(1) {
         animation-delay: -0.32s;
     }
-    
+
     .typing-dots span:nth-child(2) {
         animation-delay: -0.16s;
     }
-    
+
     @keyframes typing {
         0%, 80%, 100% {
             transform: scale(0.8);

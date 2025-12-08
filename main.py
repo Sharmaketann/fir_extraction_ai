@@ -167,37 +167,37 @@ async def readiness_check():
 async def extract_fir_data(file: UploadFile = File(...)):
     """
     Extract structured data from FIR document
-    
+
     Supports: PDF, PNG, JPG, JPEG, TIFF, BMP
     Returns: Structured FIR data with confidence scores and analysis
     """
     temp_file_path = None
-    
+
     try:
         # Validate file
         if not file.filename:
             raise HTTPException(status_code=400, detail="No file provided")
-        
+
         logger.info(f"Processing file: {file.filename}")
-        
+
         # Save temporary file
         temp_file_path = await save_temp_file(file)
-        
+
         # Process document (lazy import)
         process_func = get_process_document()
         result = process_func(temp_file_path)
-        
+
         # Add metadata
         result["metadata"]["original_filename"] = file.filename
         result["metadata"]["file_size"] = os.path.getsize(temp_file_path)
-        
+
         logger.info(f"Successfully processed {file.filename}")
-        
+
         return JSONResponse(
             content=result,
             status_code=200
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -210,11 +210,12 @@ async def extract_fir_data(file: UploadFile = File(...)):
             },
             status_code=500
         )
-    
+
     finally:
         # Always cleanup temporary file
         if temp_file_path:
             cleanup_temp_file(temp_file_path)
+
 
 @app.post("/extract/batch")
 async def extract_batch_fir_data(files: list[UploadFile] = File(...)):

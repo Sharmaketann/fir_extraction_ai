@@ -27,7 +27,7 @@ class HybridFIRProcessor:
             # Step 1: Extract text using OCR
             logger.info("Extracting text using OCR...")
             raw_text = extract_text(file_path)
-            
+
             if not raw_text or len(raw_text.strip()) < 50:
                 logger.warning("Insufficient text extracted from document")
                 return {
@@ -35,7 +35,7 @@ class HybridFIRProcessor:
                     "error": "Could not extract sufficient text from document",
                     "extracted_text_length": len(raw_text) if raw_text else 0
                 }
-            
+
             logger.info(f"Extracted {len(raw_text)} characters of text")
             
             # Step 2: Rule-based field extraction
